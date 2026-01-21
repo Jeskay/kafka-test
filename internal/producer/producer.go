@@ -7,11 +7,11 @@ import (
 )
 
 type TestProducer struct {
-	prod  sarama.SyncProducer
+	prod sarama.AsyncProducer
 }
 
 func NewTestProducer(addrs []string, cfg *sarama.Config) (*TestProducer, error) {
-	prod, err := sarama.NewSyncProducer(addrs, cfg)
+	prod, err := sarama.NewAsyncProducer(addrs, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -23,12 +23,11 @@ func (tp *TestProducer) StartSending(ctx context.Context, data chan string, topi
 		select {
 		case d := <-data:
 			msg := &sarama.ProducerMessage{Topic: topic, Value: sarama.StringEncoder(d)}
-			_, _, err := tp.prod.SendMessage(msg)
-			if err != nil {
-				return err
-			}
+			tp.prod.Input() <- msg
 		case <-ctx.Done():
 			return nil
+		case err := <-tp.prod.Errors():
+			return err
 		}
 	}
 }
