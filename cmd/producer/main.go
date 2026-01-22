@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -25,12 +24,11 @@ func main() {
 	ctx := context.Background()
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, syscall.SIGTERM, syscall.SIGINT)
-	data := make(chan string, 10)
-	go func() {
-		for i := range 10 {
-			data <- fmt.Sprintf("message%d", i)
-		}
-	}()
+	data := make(chan string, 5)
+
+	generatorPool := producer.NewGeneratorPool(3)
+	go generatorPool.Run(50, data)
+
 	go func() {
 		if err := testProd.StartSending(ctx, data, "test-topic"); err != nil {
 			log.Printf("sending interrupted: %v", err)
@@ -40,4 +38,5 @@ func main() {
 	if err := testProd.StopSending(); err != nil {
 		log.Printf("finished with error: %v", err)
 	}
+	close(c)
 }

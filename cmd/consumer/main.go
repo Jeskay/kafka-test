@@ -22,12 +22,11 @@ func main() {
 	}
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, syscall.SIGTERM, syscall.SIGINT)
-	out := make(chan string, 10)
-	go func() {
-		for message := range out {
-			log.Printf("Received message: %s", message)
-		}
-	}()
+	out := make(chan string, 2)
+
+	loggerPool := consumer.NewLoggerPool(5)
+	go loggerPool.Run(out)
+
 	go func() {
 		defer close(out)
 		err = testConsumer.StartReading(context.Background(), "test-topic", 0, sarama.OffsetOldest, out)
@@ -39,4 +38,5 @@ func main() {
 	if err := testConsumer.StopReading(); err != nil {
 		log.Printf("failed to shutdown: %v", err)
 	}
+	close(c)
 }
