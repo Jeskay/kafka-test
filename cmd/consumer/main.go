@@ -13,13 +13,17 @@ import (
 )
 
 func main() {
+	ctx := context.Background()
 	brokers := []string{"localhost:9092"}
 
 	cfg := sarama.NewConfig()
-	testConsumer, err := consumer.NewTestConsumer(brokers, cfg)
+	cfg.Consumer.Return.Errors = true
+
+	group, err := sarama.NewConsumerGroup(brokers, "test-group", cfg)
 	if err != nil {
 		log.Fatalf("Failed to start Kafka consumer: %v", err)
 	}
+	defer group.Close()
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, syscall.SIGTERM, syscall.SIGINT)
 	out := make(chan string, 2)
@@ -27,16 +31,20 @@ func main() {
 	loggerPool := consumer.NewLoggerPool(5)
 	go loggerPool.Run(out)
 
+	topics := []string{"test-topic"}
+	handler := consumer.NewTestGroup(func(msg string) { out <- msg })
+	groupCtx, groupCancel := context.WithCancel(ctx)
+	defer groupCancel()
 	go func() {
 		defer close(out)
-		err = testConsumer.StartReading(context.Background(), "test-topic", 0, sarama.OffsetOldest, out)
-		if err != nil {
-			log.Printf("reading failed: %v", err)
+		for {
+			err := group.Consume(groupCtx, topics, handler)
+			if err != nil {
+				log.Printf("Consumer group exited with error: %v", err)
+				break
+			}
 		}
 	}()
 	<-c
-	if err := testConsumer.StopReading(); err != nil {
-		log.Printf("failed to shutdown: %v", err)
-	}
 	close(c)
 }
