@@ -18,6 +18,7 @@ func (tg *TestGroup) ConsumeClaim(session sarama.ConsumerGroupSession, claim sar
 	for msg := range claim.Messages() {
 		tg.handle(string(msg.Key), string(msg.Value))
 		session.MarkMessage(msg, "")
+		session.Commit()
 	}
 	return nil
 }

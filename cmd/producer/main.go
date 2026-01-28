@@ -16,6 +16,9 @@ func main() {
 	config := sarama.NewConfig()
 	config.Producer.Return.Successes = true
 	config.Producer.Retry.Max = 5
+	config.Producer.RequiredAcks = sarama.WaitForAll
+	config.Producer.Return.Successes = true
+
 	addrs := []string{"localhost:9092"}
 	err := clusterSetup(config, addrs)
 	if err != nil {

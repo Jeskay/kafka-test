@@ -19,6 +19,7 @@ func main() {
 
 	cfg := sarama.NewConfig()
 	cfg.Consumer.Return.Errors = true
+	cfg.Consumer.Offsets.AutoCommit.Enable = false
 
 	group, err := sarama.NewConsumerGroup(brokers, "test-group", cfg)
 	if err != nil {
