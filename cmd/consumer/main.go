@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"broker-test/internal/consumer"
 
@@ -19,7 +20,8 @@ func main() {
 
 	cfg := sarama.NewConfig()
 	cfg.Consumer.Return.Errors = true
-	cfg.Consumer.Offsets.AutoCommit.Enable = false
+	cfg.Consumer.Offsets.AutoCommit.Enable = true
+	cfg.Consumer.Offsets.CommitInterval = time.Millisecond * 500
 
 	group, err := sarama.NewConsumerGroup(brokers, "test-group", cfg)
 	if err != nil {
