@@ -16,8 +16,13 @@ func main() {
 	config := sarama.NewConfig()
 	config.Producer.Return.Successes = true
 	config.Producer.Retry.Max = 5
+	addrs := []string{"localhost:9092"}
+	err := clusterSetup(config, addrs)
+	if err != nil {
+		log.Fatalf("failed to setup cluster: %v", err)
+	}
 
-	testProd, err := producer.NewTestProducer([]string{"localhost:9092"}, config)
+	testProd, err := producer.NewTestProducer(addrs, config)
 	if err != nil {
 		log.Fatalf("failed to create producer: %v", err)
 	}
@@ -39,4 +44,17 @@ func main() {
 		log.Printf("finished with error: %v", err)
 	}
 	close(c)
+}
+
+func clusterSetup(cfg *sarama.Config, addrs []string) error {
+	admin, err := sarama.NewClusterAdmin(addrs, cfg)
+	if err != nil {
+		return err
+	}
+	defer admin.Close()
+	topic := &sarama.TopicDetail{
+		NumPartitions:     3,
+		ReplicationFactor: 1,
+	}
+	return admin.CreateTopic("test-topic", topic, false)
 }
