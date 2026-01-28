@@ -18,11 +18,11 @@ func NewTestProducer(addrs []string, cfg *sarama.Config) (*TestProducer, error) 
 	return &TestProducer{prod: prod}, nil
 }
 
-func (tp *TestProducer) StartSending(ctx context.Context, data chan string, topic string) error {
+func (tp *TestProducer) StartSending(ctx context.Context, data chan string, key string, topic string) error {
 	for {
 		select {
 		case d := <-data:
-			msg := &sarama.ProducerMessage{Topic: topic, Value: sarama.StringEncoder(d)}
+			msg := &sarama.ProducerMessage{Topic: topic, Key: sarama.StringEncoder(key), Value: sarama.StringEncoder(d)}
 			tp.prod.Input() <- msg
 		case <-ctx.Done():
 			return nil

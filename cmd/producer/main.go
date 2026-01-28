@@ -35,7 +35,7 @@ func main() {
 	go generatorPool.Run(50, data)
 
 	go func() {
-		if err := testProd.StartSending(ctx, data, "test-topic"); err != nil {
+		if err := testProd.StartSending(ctx, data, "key-1", "test-topic"); err != nil {
 			log.Printf("sending interrupted: %v", err)
 		}
 	}()
@@ -52,9 +52,17 @@ func clusterSetup(cfg *sarama.Config, addrs []string) error {
 		return err
 	}
 	defer admin.Close()
-	topic := &sarama.TopicDetail{
+	topicDetails := &sarama.TopicDetail{
 		NumPartitions:     3,
 		ReplicationFactor: 1,
 	}
-	return admin.CreateTopic("test-topic", topic, false)
+	topicName := "test-topic"
+	topics, err := admin.ListTopics()
+	if err != nil {
+		return err
+	}
+	if _, ok := topics[topicName]; ok {
+			return nil
+	}
+	return admin.CreateTopic(topicName, topicDetails, false)
 }

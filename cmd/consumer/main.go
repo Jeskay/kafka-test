@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -32,7 +33,9 @@ func main() {
 	go loggerPool.Run(out)
 
 	topics := []string{"test-topic"}
-	handler := consumer.NewTestGroup(func(msg string) { out <- msg })
+	handler := consumer.NewTestGroup(func(key, value string) {
+		out <- fmt.Sprintf("key: %s, msg: %s", key, value)
+	})
 	groupCtx, groupCancel := context.WithCancel(ctx)
 	defer groupCancel()
 	go func() {
